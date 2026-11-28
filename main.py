@@ -21,19 +21,20 @@ SITES = [
     dict(name="루리웹", color="#f97316", color_name="주황",
          url="https://bbs.ruliweb.com/best/humor",
          row="tr.table_body", title="a.deco", views="td.hit", comments=".num_reply",
-         link_re=r"/read/\d+"),
+         link_re=r"/best/board/\d+/read/\d+", strip_rank=True),
     dict(name="웃긴대학", color="#16a34a", color_name="초록",
          url="https://web.humoruniv.com/board/humor/list.html?table=pds",
          row="tr", title="a[href*='read.html']", views="td.li_und", comments="span.list_comment_num",
-         link_re=r"read\.html"),
+         link_re=r"read\.html\?table=pds"),
+    dict(name="SLR클럽", color="#9333ea", color_name="보라",
+         url="https://www.slrclub.com/bbs/zboard.php?id=free",
+         row="tr", title="td.sbj a", views="td.list_click", comments=".list_comment2, .cmt",
+         link_re=r"id=free&no=\d+"),
     dict(name="엠팍", color="#dc2626", color_name="빨강",
          url="https://mlbpark.donga.com/mp/b.php?m=list&b=bullpen",
          row="tbody tr", title="a.txt", views="span.viewV", comments="span.replycnt",
          link_re=r"b\.php\?.*id=\d+|/mp/b\.php"),
-    dict(name="SLR클럽", color="#9333ea", color_name="보라",
-         url="https://www.slrclub.com/bbs/zboard.php?id=free",
-         row="tr", title="td.sbj a", views="td.list_click", comments=".list_comment2, .cmt",
-         link_re=r"view\.php|no=\d+"),
+    
 ]
 
 
