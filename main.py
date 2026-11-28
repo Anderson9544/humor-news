@@ -14,10 +14,6 @@ HEADERS = {
 
 # 사이트 설정: 막히는 사이트는 이 목록에서 지우거나 다른 사이트로 교체하면 됩니다.
 SITES = [
-    dict(name="오늘의유머", color="#2563eb", color_name="파랑",
-         url="https://www.todayhumor.co.kr/board/list.php?table=bestofbest",
-         row="tr.view", title="td.subject a", views="td.hits", comments="span.list_memo_count_span",
-         link_re=r"/board/view\.php\?.*no=\d+"),
     dict(name="클리앙", color="#0891b2", color_name="청록",
          url="https://www.clien.net/service/board/park",
          row="div.list_item", title="a.list_subject", views="span.hit", comments="span.rSymph05",
@@ -67,7 +63,7 @@ def text_of(node, sel):
     return el.get_text(" ", strip=True) if el else None
 
 
-BLOCK_WORDS = ["성매매", "야동", "에로", "관리규정", "공지", "관리안내"]   # 빼고 싶은 단어를 여기에 추가하세요
+BLOCK_WORDS = ["성매매", "야동", "에로", "관리규정", "공지", "관리안내", "대통령", "민주당", "국민의힘"]   # 빼고 싶은 단어를 여기에 추가하세요
 
 
 def clean_title(site, title):
@@ -175,7 +171,7 @@ if not mixed:
 
 legend = "".join(
     f'<span class="chip"><i style="background:{s["color"]}"></i>{html.escape(s["color_name"])} = {html.escape(s["name"])}</span>'
-    for s in SITES
+    for s in [q[0]["site"] for q in queues]
 )
 
 lis = []
@@ -198,7 +194,7 @@ TEMPLATE = """<!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="og:title" content="오늘의 유머 모음 (__TODAY__)">
-<meta property="og:description" content="뽐뿌·루리웹·웃긴대학·엠팍·SLR클럽 인기 유머글 모음">
+<meta property="og:description" content="루리웹·클리앙·웃긴대학·엠팍 인기 유머글 모음">
 <title>오늘의 유머 모음</title>
 <script>
 (function(){var t=null;try{t=localStorage.getItem("theme")}catch(e){}
