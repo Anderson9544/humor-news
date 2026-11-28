@@ -14,10 +14,10 @@ HEADERS = {
 
 # 사이트 설정: 막히는 사이트는 이 목록에서 지우거나 다른 사이트로 교체하면 됩니다.
 SITES = [
-    dict(name="에펨코리아", color="#2563eb", color_name="파랑",
-         url="https://www.fmkorea.com/index.php?mid=best",
-         row="li.li", title="h3.title a", views="span.count", comments="a.replyNum",
-         link_re=r"^/\d+|document_srl=\d+"),
+       dict(name="뽐뿌", color="#2563eb", color_name="파랑",
+         url="https://www.ppomppu.co.kr/zboard/zboard.php?id=freeboard",
+         row="tr.baseList", title="a.baseList-title", views="td.baseList-views", comments="span.baseList-c",
+         link_re=r"view\.php\?.*no=\d+"),
     dict(name="루리웹", color="#f97316", color_name="주황",
          url="https://bbs.ruliweb.com/best/humor",
          row="tr.table_body", title="a.deco", views="td.hit", comments=".num_reply",
