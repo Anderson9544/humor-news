@@ -63,6 +63,23 @@ def text_of(node, sel):
     return el.get_text(" ", strip=True) if el else None
 
 
+BLOCK_WORDS = ["성매매", "야동", "에로", "관리규정", "공지", "관리안내"]   # 빼고 싶은 단어를 여기에 추가하세요
+
+
+def clean_title(site, title):
+    title = re.sub(r"\s*\(\d+\)$", "", title)
+    if site.get("strip_rank"):
+        title = re.sub(r"^\d{1,2}\s+", "", title)
+    return title
+
+
+def blocked(title):
+    t = title.lower()
+    if re.search(r"(?<![a-z])av(?![a-z])", t):
+        return True
+    return any(w.lower() in t for w in BLOCK_WORDS)
+
+
 def parse(site, soup):
     items, seen = [], set()
     for pos, row in enumerate(soup.select(site["row"])):
@@ -72,8 +89,8 @@ def parse(site, soup):
         href = a["href"]
         if not re.search(site["link_re"], href):
             continue
-        title = a.get_text(" ", strip=True)
-        if len(title) < 2 or title.startswith("공지"):
+        title = clean_title(site, a.get_text(" ", strip=True))
+        if len(title) < 2 or blocked(title):
             continue
         link = urljoin(site["url"], href)
         if link in seen:
@@ -86,8 +103,8 @@ def parse(site, soup):
         return items, "선택자"
     # 대체 방식: 링크 패턴에 맞는 a 태그를 직접 찾기 (조회수/댓글수 없이 순서대로)
     for a in soup.find_all("a", href=True):
-        title = a.get_text(" ", strip=True)
-        if len(title) < 5 or not re.search(site["link_re"], a["href"]):
+        title = clean_title(site, a.get_text(" ", strip=True))
+        if len(title) < 5 or blocked(title) or not re.search(site["link_re"], a["href"]):
             continue
         link = urljoin(site["url"], a["href"])
         if link in seen:
