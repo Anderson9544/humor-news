@@ -194,7 +194,7 @@ TEMPLATE = """<!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="og:title" content="오늘의 유머 모음 (__TODAY__)">
-<meta property="og:description" content="에펨코리아·루리웹·웃긴대학·엠팍·SLR클럽 인기 유머글 모음">
+<meta property="og:description" content="뽐뿌·루리웹·웃긴대학·엠팍·SLR클럽 인기 유머글 모음">
 <title>오늘의 유머 모음</title>
 <script>
 (function(){var t=null;try{t=localStorage.getItem("theme")}catch(e){}
