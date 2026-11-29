@@ -105,7 +105,7 @@ def parse(site, soup):
         href = a["href"]
         if not re.search(site["link_re"], href):
             continue
-              raw = a.get_text(" ", strip=True)
+        raw = a.get_text(" ", strip=True)
         title = clean_title(site, raw)
         if len(title) < 2 or blocked(title):
             continue
@@ -118,7 +118,7 @@ def parse(site, soup):
             m = re.search(r"조회\s*([\d,]+)", raw)
             views = num(m.group(1)) if m else None
         items.append(dict(title=title, link=link, pos=len(items), views=views,
-                          comments=num(text_of(row, site["comments"]))))  
+                          comments=num(text_of(row, site["comments"]))))
     if items:
         return items, "선택자"
     # 대체 방식: 링크 패턴에 맞는 a 태그를 직접 찾기 (조회수/댓글수 없이 순서대로)
@@ -214,7 +214,7 @@ TEMPLATE = """<!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="og:title" content="오늘의 유머 모음 (__TODAY__)">
-<meta property="og:description" content="루리웹·클리앙·웃긴대학·엠팍 인기 유머글 모음">
+<meta property="og:description" content="루리웹·클리앙·웃긴대학·엠팍·디시·보배드림 등 인기 유머글 모음">
 <title>오늘의 유머 모음</title>
 <script>
 (function(){var t=null;try{t=localStorage.getItem("theme")}catch(e){}
@@ -249,7 +249,7 @@ a:visited{color:var(--sub)}
 </div>
 <div class="legend">__LEGEND__</div>
 <ul>__ITEMS__</ul>
-<p class="foot">매일 오전 11시 30분경, 오후 11시 30분경 갱신 · 제목을 누르면 원본 사이트가 새 탭으로 열립니다 · 마지막 갱신 __NOW__</p>
+<p class="foot">매일 오전 11시·밤 11시경 갱신 · 제목을 누르면 원본 사이트가 새 탭으로 열립니다 · 마지막 갱신 __NOW__</p>
 <script>
 var btn=document.getElementById("themeBtn");
 function label(){btn.textContent=document.documentElement.getAttribute("data-theme")==="dark"?"☀️ 화이트모드":"🌙 다크모드"}
