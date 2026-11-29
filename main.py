@@ -44,10 +44,10 @@ SITES = [
          row="tr", title="td.listsubject a", views=None, comments=None,
          strip_stats=True,
          link_re=r"instiz\.net/pt/\d+|^/pt/\d+"),
-    dict(name="이토랜드", color="#92400e", color_name="갈색",
-         url="https://www.etoland.co.kr/bbs/board.php?bo_table=hit",
-         row="li", title="a", views=None, comments=None,
-         link_re=r"bo_table=hit&wr_id=\d+"),
+    dict(name="개드립", color="#92400e", color_name="갈색",
+         url="https://www.dogdrip.net/dogdrip?sort_index=popular",
+         row="tr", title="td.title a", views=None, comments=None,
+         link_re=r"/(?:dogdrip/)?\d{6,}"),
 ]
 
 
@@ -84,8 +84,9 @@ def clean_title(site, title):
     if site.get("strip_rank"):
         title = re.sub(r"^\d{1,2}\s+", "", title)
     if site.get("strip_stats"):
+        # "제목 2 0:41 l 조회 70" -> "제목" (댓글수, 시간, 조회수를 모두 제거)
+        title = re.sub(r"\s+(?:\d{1,4}\s+)?\d{1,2}:\d{2}\b.*$", "", title)
         title = re.sub(r"\s*조회\s*[\d,]+.*$", "", title)
-        title = re.sub(r"\s*\d{1,2}:\d{2}\s*\S?$", "", title)
     return title.strip()
 
 
@@ -117,8 +118,12 @@ def parse(site, soup):
         if views is None and site.get("strip_stats"):
             m = re.search(r"조회\s*([\d,]+)", raw)
             views = num(m.group(1)) if m else None
+        comments = num(text_of(row, site["comments"]))
+        if comments is None and site.get("strip_stats"):
+            m = re.search(r"\s(\d{1,4})\s+\d{1,2}:\d{2}\b", raw)
+            comments = int(m.group(1)) if m else None
         items.append(dict(title=title, link=link, pos=len(items), views=views,
-                          comments=num(text_of(row, site["comments"]))))
+                          comments=comments))
     if items:
         return items, "선택자"
     # 대체 방식: 링크 패턴에 맞는 a 태그를 직접 찾기 (조회수/댓글수 없이 순서대로)
