@@ -4,8 +4,7 @@ on:
   schedule:
   - cron: "7 2 * * *"    # 한국 11:07
   - cron: "37 2 * * *"   # 한국 11:37
-  - cron: "17 3 * * *"   # 한국 12:17
-  - cron: "7 10 * * *"   # 한국 19:07
+  - cron: "7 14 * * *"   # 한국 23:07
   workflow_dispatch:
 
 permissions:
