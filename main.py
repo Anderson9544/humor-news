@@ -42,6 +42,7 @@ SITES = [
     dict(name="인스티즈", color="#db2777", color_name="분홍",
          url="https://www.instiz.net/pt",
          row="tr", title="td.listsubject a", views=None, comments=None,
+         strip_stats=True,
          link_re=r"instiz\.net/pt/\d+|^/pt/\d+"),
     dict(name="이토랜드", color="#92400e", color_name="갈색",
          url="https://www.etoland.co.kr/bbs/board.php?bo_table=hit",
@@ -82,7 +83,10 @@ def clean_title(site, title):
     title = re.sub(r"\s*\(\d+\)$", "", title)
     if site.get("strip_rank"):
         title = re.sub(r"^\d{1,2}\s+", "", title)
-    return title
+    if site.get("strip_stats"):
+        title = re.sub(r"\s*조회\s*[\d,]+.*$", "", title)
+        title = re.sub(r"\s*\d{1,2}:\d{2}\s*\S?$", "", title)
+    return title.strip()
 
 
 def blocked(title):
@@ -101,16 +105,20 @@ def parse(site, soup):
         href = a["href"]
         if not re.search(site["link_re"], href):
             continue
-        title = clean_title(site, a.get_text(" ", strip=True))
+              raw = a.get_text(" ", strip=True)
+        title = clean_title(site, raw)
         if len(title) < 2 or blocked(title):
             continue
         link = urljoin(site["url"], href)
         if link in seen:
             continue
         seen.add(link)
-        items.append(dict(title=title, link=link, pos=len(items),
-                          views=num(text_of(row, site["views"])),
-                          comments=num(text_of(row, site["comments"]))))
+        views = num(text_of(row, site["views"]))
+        if views is None and site.get("strip_stats"):
+            m = re.search(r"조회\s*([\d,]+)", raw)
+            views = num(m.group(1)) if m else None
+        items.append(dict(title=title, link=link, pos=len(items), views=views,
+                          comments=num(text_of(row, site["comments"]))))  
     if items:
         return items, "선택자"
     # 대체 방식: 링크 패턴에 맞는 a 태그를 직접 찾기 (조회수/댓글수 없이 순서대로)
