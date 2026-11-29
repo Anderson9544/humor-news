@@ -146,8 +146,16 @@ for site in SITES:
         continue
     if site["name"] == "웃긴대학":
         for a in soup.select("a[href*='read.html']")[:3]:
-            tr = a.find_parent("tr")
-            print("DEBUG:", str(tr)[:1500], file=sys.stderr)    
+            node = a
+            for _ in range(8):
+                node = node.parent
+                if node is None:
+                    break
+                size = len(str(node))
+                print("DEBUG:", node.name, node.get("class"), size, file=sys.stderr)
+                if 300 < size < 2500:
+                    print("DEBUG HTML:", str(node), file=sys.stderr)
+                    break
     items, mode = parse(site, soup)
     if not items:
         print("  -> 글을 하나도 찾지 못함. 건너뜀", file=sys.stderr)
