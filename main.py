@@ -34,7 +34,10 @@ SITES = [
          url="https://mlbpark.donga.com/mp/b.php?m=list&b=bullpen",
          row="tbody tr", title="a.txt", views="span.viewV", comments="span.replycnt",
          link_re=r"b\.php\?.*id=\d+|/mp/b\.php"),
-    
+    dict(name="디시인사이드", color="#2563eb", color_name="파랑",
+         url="https://gall.dcinside.com/board/lists/?id=dcbest",
+         row="tr.ub-content", title="td.gall_tit a", views="td.gall_count", comments="span.reply_num",
+         link_re=r"/board/view/\?id=[^&]+&no=\d+"),
 ]
 
 
