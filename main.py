@@ -24,8 +24,9 @@ SITES = [
          link_re=r"/best/board/\d+/read/\d+", strip_rank=True),
     dict(name="웃긴대학", color="#16a34a", color_name="초록",
          url="https://web.humoruniv.com/board/humor/list.html?table=pds",
-         row="tr", title="a[href*='read.html']", views="td.li_und", comments="span.list_comment_num",
-         link_re=r"read\.html\?table=pds"),
+         row="dd", title="span.subj a", views="span.ok", comments=None,
+         views_label="추천",
+         link_re=r"read\.html\?table=pds.*from=best"),
     dict(name="SLR클럽", color="#9333ea", color_name="보라",
          url="https://www.slrclub.com/bbs/zboard.php?id=free",
          row="tr", title="td.sbj a", views="td.list_click", comments=".list_comment2, .cmt",
@@ -144,18 +145,6 @@ for site in SITES:
     if soup is None:
         print("  -> 가져오기 실패(차단 가능성). 건너뜀", file=sys.stderr)
         continue
-    if site["name"] == "웃긴대학":
-        for a in soup.select("a[href*='read.html']")[:3]:
-            node = a
-            for _ in range(8):
-                node = node.parent
-                if node is None:
-                    break
-                size = len(str(node))
-                print("DEBUG:", node.name, node.get("class"), size, file=sys.stderr)
-                if 300 < size < 2500:
-                    print("DEBUG HTML:", str(node), file=sys.stderr)
-                    break
     items, mode = parse(site, soup)
     if not items:
         print("  -> 글을 하나도 찾지 못함. 건너뜀", file=sys.stderr)
@@ -194,7 +183,7 @@ for x in mixed:
     s = x["site"]
     stats = []
     if x["views"] is not None:
-        stats.append(f'조회 {x["views"]:,}')
+        stats.append(f'{s.get("views_label", "조회")} {x["views"]:,}')
     if x["comments"] is not None:
         stats.append(f'댓글 {x["comments"]:,}')
     stat_html = f'<span class="stat">{" · ".join(stats)}</span>' if stats else ""
