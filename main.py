@@ -1,9 +1,11 @@
-import datetime, html, random, re, sys, time
+import datetime, html, json, random, re, sys, time
 from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
 
 MAX_PER_SITE = 12
+CACHE_FILE = "cache.json"   # 사이트별 마지막 성공 결과 (접속 실패 시 대신 사용)
+MAX_CACHE_DAYS = 2          # 이 일수보다 오래된 저장분은 쓰지 않음
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -44,11 +46,28 @@ SITES = [
          row="tr", title="td.listsubject a", views=None, comments=None,
          strip_stats=True,
          link_re=r"instiz\.net/pt/\d+|^/pt/\d+"),
-    dict(name="개드립", color="#92400e", color_name="갈색",
-         url="https://www.dogdrip.net/dogdrip?sort_index=popular",
-         row="tr", title="td.title a", views=None, comments=None,
-         link_re=r"/(?:dogdrip/)?\d{6,}"),
 ]
+
+
+def load_cache():
+    try:
+        with open(CACHE_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def cached_items(entry, now):
+    if not entry:
+        return []
+    try:
+        age = (now.date() - datetime.date.fromisoformat(entry["date"])).days
+        items = entry["items"]
+    except (KeyError, ValueError, TypeError):
+        return []
+    if age > MAX_CACHE_DAYS:
+        return []
+    return [dict(x) for x in items[:MAX_PER_SITE]]
 
 
 def num(text):
@@ -59,7 +78,7 @@ def num(text):
 def fetch(url, retries=3):
     for i in range(retries):
         try:
-            r = requests.get(url, headers=HEADERS, timeout=20)
+            r = requests.get(url, headers=HEADERS, timeout=(10, 25))
             print(f"  GET {url} -> {r.status_code}, {len(r.content)} bytes", file=sys.stderr)
             if r.status_code == 200 and len(r.content) > 2000:
                 return BeautifulSoup(r.content, "html.parser")
@@ -159,24 +178,40 @@ kst = datetime.timezone(datetime.timedelta(hours=9))
 now = datetime.datetime.now(kst)
 today = now.strftime("%Y-%m-%d")
 
+cache = load_cache()
+new_cache = {}
 queues = []
 for site in SITES:
-    print(f"[{site['name']}]", file=sys.stderr)
+    name = site["name"]
+    print(f"[{name}]", file=sys.stderr)
+    top = None
     soup = fetch(site["url"])
     if soup is None:
-        print("  -> 가져오기 실패(차단 가능성). 건너뜀", file=sys.stderr)
-        continue
-    items, mode = parse(site, soup)
-    if not items:
-        print("  -> 글을 하나도 찾지 못함. 건너뜀", file=sys.stderr)
-        continue
-    score(items)
-    items.sort(key=lambda x: (-x["score"], x["pos"]))
-    top = items[:MAX_PER_SITE]
-    with_views = sum(1 for x in top if x["views"] is not None)
-    with_cm = sum(1 for x in top if x["comments"] is not None)
-    print(f"  -> {len(top)}개 선정 ({mode} 방식, 조회수 {with_views}개, 댓글수 {with_cm}개 인식)", file=sys.stderr)
-    print(f"     예: {top[0]['title'][:40]} | 조회 {top[0]['views']} | 댓글 {top[0]['comments']}", file=sys.stderr)
+        reason = "가져오기 실패(차단 가능성)"
+    else:
+        items, mode = parse(site, soup)
+        if not items:
+            reason = "글을 하나도 찾지 못함"
+        else:
+            score(items)
+            items.sort(key=lambda x: (-x["score"], x["pos"]))
+            top = items[:MAX_PER_SITE]
+            with_views = sum(1 for x in top if x["views"] is not None)
+            with_cm = sum(1 for x in top if x["comments"] is not None)
+            print(f"  -> {len(top)}개 선정 ({mode} 방식, 조회수 {with_views}개, 댓글수 {with_cm}개 인식)", file=sys.stderr)
+            print(f"     예: {top[0]['title'][:40]} | 조회 {top[0]['views']} | 댓글 {top[0]['comments']}", file=sys.stderr)
+            new_cache[name] = {
+                "date": today,
+                "items": [{k: x[k] for k in ("title", "link", "pos", "views", "comments")} for x in top],
+            }
+    if top is None:
+        top = cached_items(cache.get(name), now)
+        if top:
+            new_cache[name] = cache[name]
+            print(f"  -> {reason}. 이전 수집분 {len(top)}개 사용 ({cache[name]['date']})", file=sys.stderr)
+        else:
+            print(f"  -> {reason}. 건너뜀", file=sys.stderr)
+            continue
     for x in top:
         x["site"] = site
     queues.append(top)
@@ -272,4 +307,6 @@ page = (TEMPLATE.replace("__TODAY__", today)
         .replace("__LEGEND__", legend)
         .replace("__ITEMS__", "".join(lis)))
 open("index.html", "w", encoding="utf-8").write(page)
+with open(CACHE_FILE, "w", encoding="utf-8") as f:
+    json.dump(new_cache, f, ensure_ascii=False, indent=1)
 print(f"완료: 총 {len(mixed)}개 글 발행", file=sys.stderr)
