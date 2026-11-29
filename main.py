@@ -95,7 +95,7 @@ def text_of(node, sel):
     return el.get_text(" ", strip=True) if el else None
 
 
-BLOCK_WORDS = ["성매매", "야동", "에로", "관리규정", "공지", "관리안내", "대통령", "민주당", "국민의힘", "실시간베스트"]   # 빼고 싶은 단어를 여기에 추가하세요
+BLOCK_WORDS = ["성매매", "야동", "에로", "관리규정", "공지", "관리안내", "대통령", "민주당", "국민의힘", "실시간베스트", "몰카", "일베", "불법촬영"]   # 빼고 싶은 단어를 여기에 추가하세요
 
 
 def clean_title(site, title):
