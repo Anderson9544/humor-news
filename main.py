@@ -144,7 +144,7 @@ for site in SITES:
     if soup is None:
         print("  -> 가져오기 실패(차단 가능성). 건너뜀", file=sys.stderr)
         continue
-        if site["name"] == "웃긴대학":
+    if site["name"] == "웃긴대학":
         for a in soup.select("a[href*='read.html']")[:3]:
             tr = a.find_parent("tr")
             print("DEBUG:", str(tr)[:1500], file=sys.stderr)    
