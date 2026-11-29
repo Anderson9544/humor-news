@@ -232,7 +232,7 @@ a:visited{color:var(--sub)}
 </div>
 <div class="legend">__LEGEND__</div>
 <ul>__ITEMS__</ul>
-<p class="foot">매일 오전 11시경 갱신 · 제목을 누르면 원본 사이트가 새 탭으로 열립니다 · 마지막 갱신 __NOW__</p>
+<p class="foot">매일 오전 11시경, 저녁 7시경 갱신 · 제목을 누르면 원본 사이트가 새 탭으로 열립니다 · 마지막 갱신 __NOW__</p>
 <script>
 var btn=document.getElementById("themeBtn");
 function label(){btn.textContent=document.documentElement.getAttribute("data-theme")==="dark"?"☀️ 화이트모드":"🌙 다크모드"}
