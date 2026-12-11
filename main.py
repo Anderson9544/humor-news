@@ -94,7 +94,7 @@ def blocked(title):
     if AV_RE.search(t):
         return True
     words = BLOCK_WORDS + (POLITICS_WORDS if FILTER_POLITICS else [])
-    return any(w.lower() in t for w in words)
+    return any(unicodedata.normalize("NFKC", w).lower() in t for w in words)
 
 
 def load_cache():
@@ -212,7 +212,9 @@ def parse(site, soup):
             if m:
                 comments = int(m.group(1))
             else:
-                m = re.search(r"\s(\d{1,4})$", raw)
+                base = re.sub(r"\s*조회\s*[\d,]+.*$", "", raw)
+                base = re.sub(r"\s+\d{1,2}:\d{2}\b.*$", "", base)
+                m = re.search(r"\s(\d{1,4})$", base)
                 comments = int(m.group(1)) if m else None
         items.append(dict(title=title, link=link, pos=len(items), views=views,
                           comments=comments))
