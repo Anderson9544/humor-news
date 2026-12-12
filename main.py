@@ -11,6 +11,12 @@ MAX_BYTES = 5 * 1024 * 1024  # 한 페이지당 최대 다운로드 크기
 MAX_SECONDS = 60             # 한 페이지당 최대 다운로드 시간
 FILTER_POLITICS = False      # True로 바꾸면 아래 POLITICS_WORDS가 들어간 글도 제외
 
+# [카카오애드핏] 광고 전체 ON/OFF 스위치: False로 바꾸면 광고(위/아래)와 광고용 CSP 허용이 모두 빠집니다.
+ADS_ENABLED = True
+# [카카오애드핏] 광고 단위 ID (광고 단위를 바꾸고 싶으면 여기만 수정)
+AD_UNIT_TOP = "DAN-Jw5Al7KdVFwlkRzo"      # 맨 위 광고
+AD_UNIT_BOTTOM = "DAN-Cep8bdQavFCQyIEO"   # 맨 아래 광고
+
 LT = chr(60)   # 여는 꺾쇠
 GT = chr(62)   # 닫는 꺾쇠
 
@@ -266,6 +272,17 @@ def meta(**attrs):
     return LT + "meta" + attr_str(attrs) + GT
 
 
+# ---------- [카카오애드핏] 광고 조립 도구 ----------
+def kakao_ad(unit):
+    # 카카오애드핏 광고 1개 (ins 태그 + 스크립트 태그), 320x100 크기
+    ins = el("ins", "", class_="kakao_ad_area", style="display:none;",
+             data_ad_unit=unit, data_ad_width="320", data_ad_height="100")
+    scr = el("script", "", type="text/javascript",
+             src="//t1.kakaocdn.net/kas/static/ba.min.js", async_="async")
+    # [카카오애드핏] div.ad 로 감싸서 가운데 정렬 (스타일은 아래 CSS_BASE의 .ad 줄)
+    return el("div", ins + scr, class_="ad")
+
+
 # ---------- 수집 ----------
 kst = datetime.timezone(datetime.timedelta(hours=9))
 now = datetime.datetime.now(kst)
@@ -377,7 +394,9 @@ a:hover{text-decoration:underline}
 a:visited{color:var(--sub)}
 .stat{display:block;color:var(--sub);font-size:.8rem;margin-top:2px}
 .foot{color:var(--sub);font-size:.8rem;margin-top:20px;text-align:center}
+.ad{display:flex;justify-content:center;text-align:center;margin:12px 0}
 """
+# 위 맨 아래 .ad 줄이 [카카오애드핏] 광고 가운데 정렬 스타일입니다. (margin:12px 0 은 광고 위아래 여백)
 CSS = CSS_BASE + "".join(
     f".c{i}{{border-left-color:{s['color']}}}.b{i},.i{i}{{background:{s['color']}}}\n"
     for i, s in enumerate(SITES)
@@ -390,6 +409,17 @@ def sha256_b64(text):
 
 CSP = ("default-src 'none'; script-src 'sha256-" + sha256_b64(THEME_JS) + "'; "
        "style-src 'sha256-" + sha256_b64(CSS) + "'; base-uri 'none'; form-action 'none'")
+
+# [카카오애드핏] 광고용 CSP 허용 (ADS_ENABLED가 True일 때만 적용)
+# 카카오 광고 스크립트/광고 이미지/광고 프레임이 막히지 않도록 허용합니다.
+# 광고가 안 뜨면 브라우저 F12 > 콘솔의 'Content Security Policy' 오류 메시지의 주소를 여기에 추가하세요.
+if ADS_ENABLED:
+    CSP = CSP.replace("script-src ", "script-src https://t1.kakaocdn.net https://t1.daumcdn.net ")
+    CSP += "; img-src https: data:; frame-src https:; connect-src https:"
+
+# [카카오애드핏] 광고 HTML 만들기 (ADS_ENABLED가 False면 빈 문자열이라 아무것도 안 들어감)
+AD_TOP = kakao_ad(AD_UNIT_TOP) if ADS_ENABLED else ""         # 맨 위 광고
+AD_BOTTOM = kakao_ad(AD_UNIT_BOTTOM) if ADS_ENABLED else ""   # 맨 아래 광고
 
 now_str = now.strftime("%Y-%m-%d %H:%M")
 head = (
@@ -408,8 +438,10 @@ body = (
        el("h1", "😂 오늘의 유머 모음 (" + today + ")")
        + el("button", "", id="themeBtn", type="button"),
        class_="top")
+    + AD_TOP                                  # [카카오애드핏] 맨 위 광고 (제목/다크모드 버튼 아래, 범례 위)
     + el("div", legend, class_="legend")
     + el("ul", "".join(lis))
+    + AD_BOTTOM                               # [카카오애드핏] 맨 아래 광고 (글 목록 아래, 안내 문구 위)
     + el("p", "매일 오전 11시·밤 11시경 갱신 · 제목을 누르면 원본 사이트가 새 탭으로 열립니다 · 마지막 갱신 " + now_str,
          class_="foot")
 )
