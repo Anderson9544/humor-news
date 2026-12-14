@@ -11,6 +11,30 @@ MAX_BYTES = 5 * 1024 * 1024  # 한 페이지당 최대 다운로드 크기
 MAX_SECONDS = 60             # 한 페이지당 최대 다운로드 시간
 FILTER_POLITICS = False      # True로 바꾸면 아래 POLITICS_WORDS가 들어간 글도 제외
 
+# ==================== [큐레이션] 카카오 선물하기 큐레이션 광고 설정 ====================
+# [큐레이션] 광고 전체 ON/OFF 스위치: False로 바꾸면 위/아래 광고와 안내 문구가 모두 빠집니다.
+CURATION_ENABLED = True
+
+# [큐레이션] 광고하는 제품을 바꾸려면 아래 link="" 안의 주소만 새 링크로 교체하세요.
+#   link  : 카카오 큐레이터 링크 (필수. 비워두면 이 자리의 광고만 빠집니다)
+#   image : 제품 이미지 주소 (비워두면 링크에서 자동으로 가져옵니다.
+#           자동으로 안 나오면 여기에 이미지 주소를 직접 붙여 넣으세요)
+#   title : 이미지 설명 문구 (비워두면 자동. 이미지가 없을 때 버튼 글자로도 쓰임)
+CURATION_TOP = dict(                       # 맨 위 광고
+    link="https://gift-link.kakao.com/c/kZjrLTqE",
+    image="",
+    title="",
+)
+CURATION_BOTTOM = dict(                    # 맨 아래 광고
+    link="https://gift-link.kakao.com/c/FupzyNLf",
+    image="",
+    title="",
+)
+
+# [큐레이션] 카카오 정책상 광고 밑에 반드시 넣어야 하는 안내 문구 (위/아래 광고 밑에 똑같이 들어갑니다)
+CURATION_NOTICE = "이 포스팅은 선물하기 큐레이터 활동의 일환으로, 주문 발생 시 일정액의 수수료를 제공받습니다."
+# ====================================================================================
+
 LT = chr(60)   # 여는 꺾쇠
 GT = chr(62)   # 닫는 꺾쇠
 
@@ -266,6 +290,62 @@ def meta(**attrs):
     return LT + "meta" + attr_str(attrs) + GT
 
 
+# ---------- [큐레이션] 광고 조립 도구 ----------
+def curation_lookup(item, cached):
+    # [큐레이션] 이미지/제목 결정 순서: 1) 위 설정에 직접 적은 값 2) 링크에서 자동 추출 3) 지난번에 성공한 값
+    link = item.get("link", "").strip()
+    image = item.get("image", "").strip()
+    title = item.get("title", "").strip()
+    if image and title:
+        return image, title
+    got_img, got_title = "", ""
+    try:
+        r = requests.get(link, headers=HEADERS, timeout=(10, 20), allow_redirects=True)
+        # 카카오 도메인으로 도착했을 때만 읽는다 (엉뚱한 곳으로 가면 무시)
+        if r.status_code == 200 and host_ok(r.url, "kakao.com"):
+            soup = BeautifulSoup(r.content[:2 * 1024 * 1024], "html.parser")
+            m = soup.find("meta", attrs={"property": "og:image"})
+            if m and m.get("content"):
+                got_img = urljoin(r.url, m["content"].strip())
+            m = soup.find("meta", attrs={"property": "og:title"})
+            if m and m.get("content"):
+                got_title = m["content"].strip()
+        else:
+            print(f"  [큐레이션] 예상 밖 응답: {r.status_code} {r.url}", file=sys.stderr)
+    except requests.RequestException as ex:
+        print(f"  [큐레이션] 요청 오류: {ex}", file=sys.stderr)
+    if not got_img and isinstance(cached, dict):
+        got_img = str(cached.get("image", ""))
+        got_title = got_title or str(cached.get("title", ""))
+    image = image or got_img
+    title = title or got_title
+    if not image.startswith("https://"):
+        image = ""   # 안전을 위해 https 이미지만 허용
+    return image, title[:100]
+
+
+def curation_ad(label, item, cache_in, cache_out):
+    # [큐레이션] 광고 1개: 제품 이미지(클릭하면 큐레이터 링크로 이동) + 아래에 수수료 안내 문구
+    link = item.get("link", "").strip()
+    if not link:
+        return ""
+    if not host_ok(link, "kakao.com"):
+        print(f"  [큐레이션] {label}: 카카오 링크가 아니라서 건너뜀: {link}", file=sys.stderr)
+        return ""
+    image, title = curation_lookup(item, cache_in.get(link))
+    print(f"  [큐레이션] {label}: 이미지 {'있음' if image else '없음(버튼으로 대체)'}", file=sys.stderr)
+    if image:
+        cache_out[link] = {"image": image, "title": title}
+        img = LT + "img" + attr_str(dict(src=image, alt=title or "추천 상품", loading="lazy",
+                                         referrerpolicy="no-referrer")) + GT
+        inner = img
+    else:
+        inner = el("span", html.escape(title or "추천 상품 보러가기"), class_="adbtn")
+    a = el("a", inner, href=link, target="_blank", rel="noopener noreferrer sponsored")
+    note = el("p", html.escape(CURATION_NOTICE), class_="adnote")
+    return el("div", a + note, class_="ad")
+
+
 # ---------- 수집 ----------
 kst = datetime.timezone(datetime.timedelta(hours=9))
 now = datetime.datetime.now(kst)
@@ -377,7 +457,14 @@ a:hover{text-decoration:underline}
 a:visited{color:var(--sub)}
 .stat{display:block;color:var(--sub);font-size:.8rem;margin-top:2px}
 .foot{color:var(--sub);font-size:.8rem;margin-top:20px;text-align:center}
+.ad{text-align:center;margin:14px 0}
+.ad a{display:inline-block}
+.ad a:hover{text-decoration:none}
+.ad img{display:block;max-width:100%;max-height:320px;height:auto;margin:0 auto;border-radius:8px;border:1px solid var(--line)}
+.adbtn{display:inline-block;padding:12px 20px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+.adnote{color:var(--sub);font-size:.75rem;margin:6px 0 0}
 """
+# 위 .ad / .adbtn / .adnote 줄들이 [큐레이션] 광고 스타일입니다. (가운데 정렬, 이미지 최대 크기, 안내 문구 글자 크기)
 CSS = CSS_BASE + "".join(
     f".c{i}{{border-left-color:{s['color']}}}.b{i},.i{i}{{background:{s['color']}}}\n"
     for i, s in enumerate(SITES)
@@ -390,6 +477,19 @@ def sha256_b64(text):
 
 CSP = ("default-src 'none'; script-src 'sha256-" + sha256_b64(THEME_JS) + "'; "
        "style-src 'sha256-" + sha256_b64(CSS) + "'; base-uri 'none'; form-action 'none'")
+
+# [큐레이션] 제품 이미지를 보여주기 위해 이미지 허용을 추가합니다. (CURATION_ENABLED가 True일 때만)
+if CURATION_ENABLED:
+    CSP += "; img-src https:"
+
+# [큐레이션] 광고 HTML 만들기 (OFF거나 link가 비어 있으면 빈 문자열이라 아무것도 안 들어감)
+print("[큐레이션]", file=sys.stderr)
+cur_in = cache.get("_curation", {})
+cur_in = cur_in if isinstance(cur_in, dict) else {}
+cur_out = {}
+AD_TOP = curation_ad("상단", CURATION_TOP, cur_in, cur_out) if CURATION_ENABLED else ""
+AD_BOTTOM = curation_ad("하단", CURATION_BOTTOM, cur_in, cur_out) if CURATION_ENABLED else ""
+new_cache["_curation"] = cur_out   # 다음 실행에서 이미지를 못 가져올 때 대신 쓰려고 저장
 
 now_str = now.strftime("%Y-%m-%d %H:%M")
 head = (
@@ -408,8 +508,10 @@ body = (
        el("h1", "😂 오늘의 유머 모음 (" + today + ")")
        + el("button", "", id="themeBtn", type="button"),
        class_="top")
+    + AD_TOP                                  # [큐레이션] 상단 광고 (제목/다크모드 버튼 아래, 범례 위)
     + el("div", legend, class_="legend")
     + el("ul", "".join(lis))
+    + AD_BOTTOM                               # [큐레이션] 하단 광고 (글 목록 아래, 안내 문구 위)
     + el("p", "매일 오전 11시·밤 11시경 갱신 · 제목을 누르면 원본 사이트가 새 탭으로 열립니다 · 마지막 갱신 " + now_str,
          class_="foot")
 )
