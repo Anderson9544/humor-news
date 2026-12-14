@@ -19,14 +19,15 @@ CURATION_ENABLED = True
 #   link  : 카카오 큐레이터 링크 (필수. 비워두면 이 자리의 광고만 빠집니다)
 #   image : 제품 이미지 주소 (비워두면 링크에서 자동으로 가져옵니다.
 #           자동으로 안 나오면 여기에 이미지 주소를 직접 붙여 넣으세요)
-#   title : 이미지 설명 문구 (비워두면 자동. 이미지가 없을 때 버튼 글자로도 쓰임)
+#   title : 제품 이름 (비워두면 자동. 이미지 아래 글자와 이미지가 없을 때 버튼 글자로 쓰임.
+#           자동 이름이 이상하면 여기에 원하는 제품 이름을 직접 적으세요)
 CURATION_TOP = dict(                       # 맨 위 광고
     link="https://gift-link.kakao.com/c/kZjrLTqE",
     image="",
     title="",
 )
 CURATION_BOTTOM = dict(                    # 맨 아래 광고
-    link="https://gift-link.kakao.com/c/v1RmNmof",
+    link="https://gift-link.kakao.com/c/FupzyNLf",
     image="",
     title="",
 )
@@ -325,7 +326,7 @@ def curation_lookup(item, cached):
 
 
 def curation_ad(label, item, cache_in, cache_out):
-    # [큐레이션] 광고 1개: 제품 이미지(클릭하면 큐레이터 링크로 이동) + 아래에 수수료 안내 문구
+    # [큐레이션] 광고 1개: 제품 이미지(클릭하면 큐레이터 링크로 이동) + 제품 이름 + 아래에 수수료 안내 문구
     link = item.get("link", "").strip()
     if not link:
         return ""
@@ -341,7 +342,9 @@ def curation_ad(label, item, cache_in, cache_out):
         inner = img
     else:
         inner = el("span", html.escape(title or "추천 상품 보러가기"), class_="adbtn")
-    a = el("a", inner, href=link, target="_blank", rel="noopener noreferrer sponsored")
+    # [큐레이션] 이미지가 있을 때 제품 이름을 이미지 아래에 글자로 표시 (이름을 숨기려면 아래 줄을 name_html = "" 로 바꾸세요)
+    name_html = el("span", html.escape(title), class_="adname") if (image and title) else ""
+    a = el("a", inner + name_html, href=link, target="_blank", rel="noopener noreferrer sponsored")
     note = el("p", html.escape(CURATION_NOTICE), class_="adnote")
     return el("div", a + note, class_="ad")
 
@@ -463,8 +466,9 @@ a:visited{color:var(--sub)}
 .ad img{display:block;max-width:100%;max-height:320px;height:auto;margin:0 auto;border-radius:8px;border:1px solid var(--line)}
 .adbtn{display:inline-block;padding:12px 20px;background:var(--card);border:1px solid var(--line);border-radius:8px}
 .adnote{color:var(--sub);font-size:.75rem;margin:6px 0 0}
+.adname{display:block;margin-top:8px;font-size:.9rem;font-weight:600;color:var(--fg)}
 """
-# 위 .ad / .adbtn / .adnote 줄들이 [큐레이션] 광고 스타일입니다. (가운데 정렬, 이미지 최대 크기, 안내 문구 글자 크기)
+# 위 .ad / .adbtn / .adnote / .adname 줄들이 [큐레이션] 광고 스타일입니다. (가운데 정렬, 이미지 최대 크기, 제품 이름, 안내 문구 글자 크기)
 CSS = CSS_BASE + "".join(
     f".c{i}{{border-left-color:{s['color']}}}.b{i},.i{i}{{background:{s['color']}}}\n"
     for i, s in enumerate(SITES)
@@ -499,7 +503,7 @@ head = (
     + meta(name="viewport", content="width=device-width, initial-scale=1")
     + meta(property="og:title", content="오늘의 유머 모음 (" + today + ")")
     + meta(property="og:description", content="루리웹·클리앙·웃긴대학·엠팍·디시·보배드림 등 인기 유머글 모음")
-    + meta(property="og:image", content="https://anderson9544.github.io/humor-news/Humor.png")
+    + meta(property="og:image", content="https://anderson9544.github.io/humor-news/Humor.png")   # [미리보기] 링크 공유 시 대표 이미지
     + el("title", "오늘의 유머 모음")
     + el("script", THEME_JS)
     + el("style", CSS)
