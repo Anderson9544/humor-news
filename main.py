@@ -27,7 +27,7 @@ CURATION_TOP = dict(                       # 맨 위 광고
     title="",
 )
 CURATION_BOTTOM = dict(                    # 맨 아래 광고
-    link="https://gift-link.kakao.com/c/FupzyNLf",
+    link="https://gift-link.kakao.com/c/v1RmNmof",
     image="",
     title="",
 )
