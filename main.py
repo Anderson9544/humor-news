@@ -499,6 +499,7 @@ head = (
     + meta(name="viewport", content="width=device-width, initial-scale=1")
     + meta(property="og:title", content="오늘의 유머 모음 (" + today + ")")
     + meta(property="og:description", content="루리웹·클리앙·웃긴대학·엠팍·디시·보배드림 등 인기 유머글 모음")
+    + meta(property="og:image", content="https://anderson9544.github.io/humor-news/og.png")
     + el("title", "오늘의 유머 모음")
     + el("script", THEME_JS)
     + el("style", CSS)
