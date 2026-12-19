@@ -37,13 +37,13 @@ CURATION_ENABLED = True
 #           자동 이름이 이상하면 여기에 원하는 제품 이름을 직접 적으세요)
 CURATION_TOP = dict(                       # 맨 위 광고
     link="https://gift-link.kakao.com/c/kZjrLTqE",
-    image="",
-    title="",
+    image="https://img1.kakaocdn.net/thumb/C375x375@2x.q82/?fname=https%3A%2F%2Fst.kakaocdn.net%2Fproduct%2Fgift%2Fproduct%2F20260511150946_0e2144deb14c4410b7bd8d363bdc0428.jpg",
+    title="제주 고당도 노지 타이벡 감귤 1.5kg이상(11Brix/로얄과)원산지 : 국내산:제주특별자치도:서귀포시",
 )
 CURATION_BOTTOM = dict(                    # 맨 아래 광고
     link="https://gift-link.kakao.com/c/v1RmNmof",
-    image="",
-    title="",
+    image="https://img1.kakaocdn.net/thumb/C375x375@2x.q82/?fname=https%3A%2F%2Fst.kakaocdn.net%2Fproduct%2Fgift%2Fproduct%2F20261216153805_d5472116e8b0459fa6d5378ddb735ae2.png",
+    title="좋은재료에 맛을 더한 쫀득 누니마카롱(수제뚱카롱)8구세트(2종)",
 )
 
 # [큐레이션] 카카오 정책상 광고 밑에 반드시 넣어야 하는 안내 문구 (위/아래 광고 밑에 똑같이 들어갑니다)
