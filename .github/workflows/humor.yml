@@ -5,7 +5,7 @@ on:
     - cron: "7 2 * * *"    # 한국 11:07
     - cron: "7 8 * * *"   # 한국 17:07
     - cron: "7 14 * * *"   # 한국 23:07
-    - cron: "7 20 * * *"  # 한국 5:37
+    - cron: "7 20 * * *"  # 한국 5:07
   workflow_dispatch:
 
 permissions:
