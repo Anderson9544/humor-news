@@ -27,7 +27,7 @@ PRIVACY_NOTICE = ("이 사이트는 방문 통계 분석을 위해 구글 애널
 
 # ==================== [큐레이션] 카카오 선물하기 큐레이션 광고 설정 ====================
 # [큐레이션] 광고 전체 ON/OFF 스위치: False로 바꾸면 위/아래 광고와 안내 문구가 모두 빠집니다.
-CURATION_ENABLED = True
+CURATION_ENABLED = False
 
 # [큐레이션] 광고하는 제품을 바꾸려면 아래 link="" 안의 주소만 새 링크로 교체하세요.
 #   link  : 카카오 큐레이터 링크 (필수. 비워두면 이 자리의 광고만 빠집니다)
@@ -49,6 +49,16 @@ CURATION_BOTTOM = dict(                    # 맨 아래 광고
 # [큐레이션] 카카오 정책상 광고 밑에 반드시 넣어야 하는 안내 문구 (위/아래 광고 밑에 똑같이 들어갑니다)
 CURATION_NOTICE = "이 포스팅은 선물하기 큐레이터 활동의 일환으로, 주문 발생 시 일정액의 수수료를 제공받습니다."
 # ====================================================================================
+
+# ==================== [텐핑] 텐핑 소문박스 광고 설정 ====================
+# [텐핑] 광고 전체 ON/OFF 스위치: False로 바꾸면 텐핑 광고와 보안 설정 추가분이 모두 빠집니다.
+TENPING_ENABLED = True
+# [텐핑] 소문박스 코드의 두 값 (소문박스를 새로 만들면 여기만 바꾸세요)
+TENPING_DISPLAY_TYPE = "1LawCE8FqKOhetXZhMopsQ%3d%3d"
+TENPING_CLIENT = "zsTeAO0h1kHbFRjC4bp7XT7lcf%2bwfENBojDg6W2G9tn2wCripspSmLvIvitvH3qX"
+# [텐핑] 광고 밑에 표시되는 수익 안내 문구
+TENPING_NOTICE = "이 광고를 클릭하거나 참여·구매하면 사이트 운영자에게 일정액의 수익이 제공됩니다."
+# ========================================================================
 
 LT = chr(60)   # 여는 꺾쇠
 GT = chr(62)   # 닫는 꺾쇠
@@ -517,6 +527,15 @@ if ANALYTICS_ENABLED:
     CSP += ("; connect-src https://*.google-analytics.com https://*.analytics.google.com "
             "https://*.googletagmanager.com")
 
+# [텐핑] 광고가 동작하도록 보안 설정(CSP)에 텐핑 주소를 합칩니다. (같은 항목을 두 번 쓰면 뒤의 것이 무시되므로 합쳐야 함)
+if TENPING_ENABLED:
+    rules = dict(part.strip().split(" ", 1) for part in CSP.split(";"))
+    for key in ("script-src", "connect-src", "frame-src", "img-src", "font-src"):
+        rules[key] = (rules.get(key, "") + " https://*.tenping.kr").strip()
+    # 광고가 자체 스타일을 넣으므로 인라인 스타일 허용 (해시가 함께 있으면 이 허용이 무시되어 해시는 뺍니다)
+    rules["style-src"] = "'unsafe-inline'"
+    CSP = "; ".join(key + " " + value for key, value in rules.items())
+
 # [큐레이션] 광고 HTML 만들기 (OFF거나 link가 비어 있으면 빈 문자열이라 아무것도 안 들어감)
 print("[큐레이션]", file=sys.stderr)
 cur_in = cache.get("_curation", {})
@@ -525,6 +544,18 @@ cur_out = {}
 AD_TOP = curation_ad("상단", CURATION_TOP, cur_in, cur_out) if CURATION_ENABLED else ""
 AD_BOTTOM = curation_ad("하단", CURATION_BOTTOM, cur_in, cur_out) if CURATION_ENABLED else ""
 new_cache["_curation"] = cur_out   # 다음 실행에서 이미지를 못 가져올 때 대신 쓰려고 저장
+
+# [텐핑] 광고 자리(상단·하단 공통)와 광고 스크립트 만들기 (OFF면 빈 문자열)
+TENPING_AD, TENPING_SCRIPT = "", ""
+if TENPING_ENABLED:
+    box = el("tenping", "", class_="adsbytenping",
+             style="width:100%;max-width:768px;margin:0px auto;display:block;",
+             tenping_ad_display_type=TENPING_DISPLAY_TYPE,
+             tenping_ad_client=TENPING_CLIENT)
+    TENPING_AD = el("div", box + el("p", html.escape(TENPING_NOTICE), class_="adnote"), class_="ad")
+    # 스크립트는 페이지에 한 번만 넣으면 됩니다
+    TENPING_SCRIPT = el("script", "", async_="async",
+                        src="https://ads.tenping.kr/scripts/adsbytenping.min.js")
 
 # [애널리틱스] head에 넣을 태그 만들기 (OFF면 빈 문자열이라 아무것도 안 들어감)
 GA_TAGS = ""
@@ -542,7 +573,8 @@ now_str = now.strftime("%Y-%m-%d %H:%M")
 head = (
     meta(charset="utf-8")
     + meta(**{"http-equiv": "Content-Security-Policy", "content": CSP})
-    + meta(name="referrer", content="no-referrer")
+    # [텐핑] 광고 실적 확인을 위해 사이트 주소(도메인)만 전달
+    + meta(name="referrer", content="origin" if TENPING_ENABLED else "no-referrer")
     + meta(name="viewport", content="width=device-width, initial-scale=1")
     + meta(property="og:title", content="오늘의 유머 모음 (" + today + ")")
     + meta(property="og:description", content="루리웹·클리앙·웃긴대학·엠팍·디시·보배드림 등 인기 유머글 모음")
@@ -557,13 +589,16 @@ body = (
        el("h1", "😂 오늘의 유머 모음 (" + today + ")")
        + el("button", "", id="themeBtn", type="button"),
        class_="top")
+    + TENPING_AD                              # [텐핑] 상단 광고
     + AD_TOP                                  # [큐레이션] 상단 광고 (제목/다크모드 버튼 아래, 범례 위)
     + el("div", legend, class_="legend")
     + el("ul", "".join(lis))
+    + TENPING_AD                              # [텐핑] 하단 광고
     + AD_BOTTOM                               # [큐레이션] 하단 광고 (글 목록 아래, 안내 문구 위)
     + el("p", "매일 오전 11시·밤 11시경 갱신 · 제목을 누르면 원본 사이트가 새 탭으로 열립니다 · 마지막 갱신 " + now_str,
          class_="foot")
     + PRIVACY_HTML                            # [개인정보] 방문 기록 수집 안내 (맨 아래, 갱신 문구 밑)
+    + TENPING_SCRIPT                          # [텐핑] 광고 스크립트
 )
 page = LT + "!doctype html" + GT + "\n" + el("html", el("head", head) + el("body", body), lang="ko")
 
