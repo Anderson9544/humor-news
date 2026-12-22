@@ -54,7 +54,8 @@ CURATION_NOTICE = "이 포스팅은 선물하기 큐레이터 활동의 일환�
 # [텐핑] 광고 전체 ON/OFF 스위치: False로 바꾸면 텐핑 광고와 보안 설정 추가분이 모두 빠집니다.
 TENPING_ENABLED = True
 # [텐핑] 소문박스 코드의 두 값 (소문박스를 새로 만들면 여기만 바꾸세요)
-TENPING_DISPLAY_TYPE = "1LawCE8FqKOhetXZhMopsQ%3d%3d"
+TENPING_TOP_TYPE = "67%2be3LHzHbblsB9oLrOpWQ%3d%3d"       # 상단: 리스트형
+TENPING_BOTTOM_TYPE = "1LawCE8FqKOhetXZhMopsQ%3d%3d"      # 하단: 큰 광고형
 TENPING_CLIENT = "zsTeAO0h1kHbFRjC4bp7XT7lcf%2bwfENBojDg6W2G9tn2wCripspSmLvIvitvH3qX"
 # [텐핑] 광고 밑에 표시되는 수익 안내 문구
 TENPING_NOTICE = "이 광고를 클릭하거나 참여·구매하면 사이트 운영자에게 일정액의 수익이 제공됩니다."
@@ -545,14 +546,19 @@ AD_TOP = curation_ad("상단", CURATION_TOP, cur_in, cur_out) if CURATION_ENABLE
 AD_BOTTOM = curation_ad("하단", CURATION_BOTTOM, cur_in, cur_out) if CURATION_ENABLED else ""
 new_cache["_curation"] = cur_out   # 다음 실행에서 이미지를 못 가져올 때 대신 쓰려고 저장
 
-# [텐핑] 광고 자리(상단·하단 공통)와 광고 스크립트 만들기 (OFF면 빈 문자열)
-TENPING_AD, TENPING_SCRIPT = "", ""
-if TENPING_ENABLED:
+# [텐핑] 상단·하단 광고와 광고 스크립트 만들기 (OFF면 빈 문자열)
+def tenping_ad(display_type):
     box = el("tenping", "", class_="adsbytenping",
              style="width:100%;max-width:768px;margin:0px auto;display:block;",
-             tenping_ad_display_type=TENPING_DISPLAY_TYPE,
+             tenping_ad_display_type=display_type,
              tenping_ad_client=TENPING_CLIENT)
-    TENPING_AD = el("div", box + el("p", html.escape(TENPING_NOTICE), class_="adnote"), class_="ad")
+    return el("div", box + el("p", html.escape(TENPING_NOTICE), class_="adnote"), class_="ad")
+
+
+TENPING_TOP, TENPING_BOTTOM, TENPING_SCRIPT = "", "", ""
+if TENPING_ENABLED:
+    TENPING_TOP = tenping_ad(TENPING_TOP_TYPE)
+    TENPING_BOTTOM = tenping_ad(TENPING_BOTTOM_TYPE)
     # 스크립트는 페이지에 한 번만 넣으면 됩니다
     TENPING_SCRIPT = el("script", "", async_="async",
                         src="https://ads.tenping.kr/scripts/adsbytenping.min.js")
@@ -589,11 +595,11 @@ body = (
        el("h1", "😂 오늘의 유머 모음 (" + today + ")")
        + el("button", "", id="themeBtn", type="button"),
        class_="top")
-    + TENPING_AD                              # [텐핑] 상단 광고
+    + TENPING_TOP                             # [텐핑] 상단 광고 (리스트형)
     + AD_TOP                                  # [큐레이션] 상단 광고 (제목/다크모드 버튼 아래, 범례 위)
     + el("div", legend, class_="legend")
     + el("ul", "".join(lis))
-    + TENPING_AD                              # [텐핑] 하단 광고
+    + TENPING_BOTTOM                          # [텐핑] 하단 광고 (큰 광고형)
     + AD_BOTTOM                               # [큐레이션] 하단 광고 (글 목록 아래, 안내 문구 위)
     + el("p", "매일 오전 11시·밤 11시경 갱신 · 제목을 누르면 원본 사이트가 새 탭으로 열립니다 · 마지막 갱신 " + now_str,
          class_="foot")
